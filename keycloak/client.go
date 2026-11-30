@@ -45,11 +45,11 @@ func IsBusinessRole(name string) bool {
 }
 
 type Client struct {
-	conf       AccountConfig
-	httpClient *http.Client
-	mu         sync.RWMutex
-	jwks       map[string]*rsa.PublicKey
-	jwksUntil  time.Time
+	conf             AccountConfig
+	httpClient       *http.Client
+	mu               sync.RWMutex
+	jwks             map[string]*rsa.PublicKey
+	jwksUntil        time.Time
 	adminMu          sync.Mutex
 	cachedAdminToken string
 	adminTokenUntil  time.Time

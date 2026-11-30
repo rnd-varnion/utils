@@ -21,12 +21,18 @@ type UserInfo struct {
 	Name  string `json:"name"`
 }
 
+// userGetter is the only surface UserResolver needs, so provider adapters
+// (e.g. utils/casdoor KC) can be injected without depending on *Client.
+type userGetter interface {
+	GetUserByID(ctx context.Context, userID string) (*User, error)
+}
+
 type UserResolver struct {
-	KC    *Client
+	KC    userGetter
 	Cache CacheStore
 }
 
-func NewUserResolver(kc *Client, ch CacheStore) *UserResolver {
+func NewUserResolver(kc userGetter, ch CacheStore) *UserResolver {
 	return &UserResolver{KC: kc, Cache: ch}
 }
 
