@@ -73,9 +73,28 @@ func (c *Client) SetRoleUsers(ctx context.Context, name string, users []string) 
 		return err
 	}
 	if business {
+		// Only members whose membership CHANGED need a user.Type refresh;
+		// syncing every member made each membership write O(N) API calls
+		// (a 500-member role = 500+ sequential GetUser/listRoles round
+		// trips per single add), which callers observed as a hang.
+		oldSet := make(map[string]bool, len(old))
+		for _, u := range old {
+			oldSet[u] = true
+		}
+		newSet := make(map[string]bool, len(users))
+		for _, u := range users {
+			newSet[u] = true
+		}
 		seen := map[string]bool{}
-		for _, u := range append(append([]string(nil), old...), users...) {
-			if seen[u] {
+		for _, u := range users {
+			if oldSet[u] || seen[u] {
+				continue
+			}
+			seen[u] = true
+			_ = c.syncUserType(ctx, u)
+		}
+		for _, u := range old {
+			if newSet[u] || seen[u] {
 				continue
 			}
 			seen[u] = true
