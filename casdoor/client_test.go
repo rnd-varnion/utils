@@ -451,3 +451,23 @@ func envOr(key, fallback string) string {
 	}
 	return fallback
 }
+
+// TestNewDisablesHTTP2 guards the transport hardening: stale HTTP/2
+// connections to Casdoor could wedge requests indefinitely, so the client
+// must pin HTTP/1.1 (empty TLSNextProto) and set response-header timeouts.
+func TestNewDisablesHTTP2(t *testing.T) {
+	c := New(AccountConfig{Endpoint: "https://door.example", ClientID: "id", ClientSecret: "secret", Organization: "org"})
+	tr, ok := c.httpClient.Transport.(*http.Transport)
+	if !ok {
+		t.Fatalf("transport is %T, want *http.Transport", c.httpClient.Transport)
+	}
+	if len(tr.TLSNextProto) != 0 {
+		t.Fatalf("TLSNextProto = %v, want empty (HTTP/2 disabled)", tr.TLSNextProto)
+	}
+	if tr.ForceAttemptHTTP2 {
+		t.Fatal("ForceAttemptHTTP2 = true, want false")
+	}
+	if tr.ResponseHeaderTimeout <= 0 {
+		t.Fatal("ResponseHeaderTimeout not set")
+	}
+}

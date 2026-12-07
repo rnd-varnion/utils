@@ -63,7 +63,19 @@ type Client struct {
 
 // New returns a Client. No network calls happen until first use.
 func New(conf AccountConfig) *Client {
-	transport := &http.Transport{}
+	// HTTP/2 is intentionally disabled: a zero-value Transport enables it
+	// automatically, and stale h2 connections to the Casdoor endpoint can
+	// wedge requests far beyond the client timeout (verified against the
+	// proxy fronting Casdoor; the roundTrip blocks in IO wait indefinitely).
+	// HTTP/1.1 with strict per-phase timeouts is resilient here.
+	transport := &http.Transport{
+		TLSNextProto:          make(map[string]func(authority string, c *tls.Conn) http.RoundTripper),
+		ForceAttemptHTTP2:     false,
+		ResponseHeaderTimeout: 10 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		IdleConnTimeout:       30 * time.Second,
+		MaxIdleConnsPerHost:   16,
+	}
 	if conf.Insecure {
 		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	} else if len(conf.CACert) > 0 {
