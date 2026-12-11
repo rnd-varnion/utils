@@ -96,10 +96,16 @@ func (c *Client) ListUsersPaged(ctx context.Context, opts ListOptions) (*UserPag
 		field = "name"
 	}
 	q := url.Values{
-		"owner":     []string{c.conf.Organization},
-		"pageSize":  []string{strconv.Itoa(opts.PageSize)},
-		"p":         []string{strconv.Itoa(opts.Page)},
-		"sortField": []string{field},
+		"owner":    []string{c.conf.Organization},
+		"pageSize": []string{strconv.Itoa(opts.PageSize)},
+		"p":        []string{strconv.Itoa(opts.Page)},
+		// Sort by the unique username, never by the filter field: rows share
+		// the filter value (e.g. type=user), and sorting on a fully-tied key
+		// makes the server-side OFFSET pagination unstable — the same user
+		// shows up on several pages while others never surface. The field
+		// filter itself works with any sortField as long as p/pageSize/
+		// sortField/sortOrder are all present.
+		"sortField": []string{"name"},
 		"sortOrder": []string{"asc"},
 	}
 	if opts.Value != "" {
